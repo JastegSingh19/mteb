@@ -493,9 +493,9 @@ def _build_per_task_pivot(
     if pl_df.is_empty() or "model_name" not in pl_df.columns:
         return None
     pl_df = _ensure_experiment_id(pl_df).with_columns(pl.col("score").fill_nan(None))
-    per_task_long = pl_df.group_by(["model_name", _EXPERIMENT_ID_COL, "task_name"]).agg(
-        pl.col("score").mean()
-    )
+    per_task_long = pl_df.group_by(
+        ["model_name", _EXPERIMENT_ID_COL, "task_name"], maintain_order=True
+    ).agg(pl.col("score").mean())
     per_task_long = _null_incomplete_scores(
         per_task_long,
         _incomplete_task_pairs(pl_df),
@@ -1370,7 +1370,7 @@ def _create_per_language_table_from_benchmark_results(
             pl.col("language").list.eval(pl.element().is_in(language_view)).list.any()
         )
     lazy = (
-        lazy.with_columns(pl.col("language").list.unique())
+        lazy.with_columns(pl.col("language").list.unique(maintain_order=True))
         .explode("language")
         .drop_nulls("language")
     )
@@ -1379,9 +1379,9 @@ def _create_per_language_table_from_benchmark_results(
     # Streaming engine handles the explode → group_by chain on tens of millions of
     # post-explode rows ~3-4× faster than the default in-memory engine here.
     lang_df = (
-        lazy.group_by([*keys, "language", "task_name"])
+        lazy.group_by([*keys, "language", "task_name"], maintain_order=True)
         .agg(pl.col("score").mean())
-        .group_by([*keys, "language"])
+        .group_by([*keys, "language"], maintain_order=True)
         .agg(pl.col("score").mean())
         .collect(engine="streaming")
     )

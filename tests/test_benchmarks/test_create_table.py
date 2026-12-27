@@ -124,6 +124,37 @@ def test_summary_keeps_order_of_task_types():
     assert [c for c in columns if c in types] == types
 
 
+def test_per_task_table_keeps_order_of_tasks():
+    task_names = [BANKING77, BORNHOLM, "STS12", "SciFact", "SciDocsRR", "SummEval"]
+    frame = pl.DataFrame(
+        {
+            "model_name": FULL_MODEL,
+            "task_name": task_names,
+            "split": "test",
+            "subset": "default",
+            "score": 0.5,
+        }
+    )
+    columns = _create_per_task_table_from_benchmark_results(frame).columns
+    assert [c for c in columns if c in task_names] == task_names
+
+
+def test_per_language_table_keeps_order_of_languages():
+    languages = ["eng", "deu", "fra", "spa", "jpn", "zho"]
+    frame = pl.DataFrame(
+        {
+            "model_name": FULL_MODEL,
+            "task_name": [f"Task{i}" for i in range(len(languages))],
+            "split": "test",
+            "subset": "default",
+            "language": [[lang] for lang in languages],
+            "score": 0.5,
+        }
+    )
+    columns = _create_per_language_table_from_benchmark_results(frame, "all").columns
+    assert [c for c in columns if c in languages] == languages
+
+
 @_skip_if_datasets_too_old
 def test_create_summary_table_nulls_mean_task_on_partial_split_coverage(
     mock_mteb_cache: ResultCache,
